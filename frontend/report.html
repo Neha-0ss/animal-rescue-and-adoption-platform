@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Report Stray — PawSafe</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="logo">🐾 PawSafe</a>
+  <ul class="nav-links">
+    <li><a href="adopt.html">Adopt</a></li>
+    <li><a href="report.html">Report Stray</a></li>
+    <li><a href="admin.html" id="nav-admin" style="display:none">Admin</a></li>
+    <li><a href="login.html" id="nav-login">Login</a></li>
+    <li><a href="#" id="nav-logout" style="display:none" onclick="logout()">Logout</a></li>
+  </ul>
+</nav>
+
+<div class="report-page">
+  <!-- LEFT INFO -->
+  <div class="report-left">
+    <div>
+      <h2 style="font-size:2rem;font-weight:800;margin-bottom:1rem">Spot a stray?<br/>We'll send help.</h2>
+      <p style="color:var(--muted);line-height:1.7;margin-bottom:2rem">Fill in the details and our rescue team will respond as quickly as possible. You'll get a confirmation email instantly.</p>
+    </div>
+    <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&q=80"
+      alt="Stray dog" style="border-radius:16px;width:100%;max-height:320px;object-fit:cover" loading="lazy"/>
+    <div style="margin-top:2rem;display:flex;flex-direction:column;gap:0.8rem">
+      <div style="display:flex;align-items:center;gap:10px;font-size:0.875rem;color:var(--muted)">
+        <span style="width:32px;height:32px;background:#1a1a1a;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:0.8rem">📧</span>
+        Confirmation email sent instantly
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:0.875rem;color:var(--muted)">
+        <span style="width:32px;height:32px;background:#1a1a1a;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:0.8rem">⚡</span>
+        Team responds within hours
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:0.875rem;color:var(--muted)">
+        <span style="width:32px;height:32px;background:#1a1a1a;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:0.8rem">🔒</span>
+        No login required
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT FORM -->
+  <div class="report-right">
+    <h2>Report a Stray Animal</h2>
+    <p>All fields marked * are required. Providing your email gets you a confirmation.</p>
+    <form id="report-form" onsubmit="submitReport(event)">
+      <div class="form-group"><label>Your Name *</label><input type="text" id="r-name" required/></div>
+      <div class="form-group"><label>Email (get confirmation)</label><input type="email" id="r-email" placeholder="you@example.com — optional but recommended"/></div>
+      <div class="form-group"><label>Phone Number</label><input type="tel" id="r-phone" placeholder="Optional"/></div>
+      <div class="form-group"><label>Animal Type</label>
+        <select id="r-animalType">
+          <option value="dog">Dog</option><option value="cat">Cat</option>
+          <option value="bird">Bird</option><option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Location of Stray *</label><input type="text" id="r-location" placeholder="Street, area, landmark..." required/></div>
+      <div class="form-group">
+        <label>Urgency Level</label>
+        <div class="urgency-btns" id="urgency-btns">
+          <button type="button" class="urgency-btn" onclick="setUrgency('low',this)">🟢 Low — Seems okay</button>
+          <button type="button" class="urgency-btn active" onclick="setUrgency('medium',this)">🟡 Medium — Needs help</button>
+          <button type="button" class="urgency-btn" onclick="setUrgency('high',this)">🔴 High — Injured/Danger</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Description *</label><textarea id="r-description" rows="4" placeholder="Describe the animal, their condition, exact location details..." required></textarea></div>
+      <button type="submit" class="btn-black" id="report-btn">Submit Report — We'll Send Help →</button>
+      <p id="report-msg" class="msg"></p>
+    </form>
+  </div>
+</div>
+
+<footer class="footer"><p>🐾 PawSafe</p><p>Made with ❤️ for animals</p></footer>
+
+<script src="app.js"></script>
+<script>
+let selectedUrgency = 'medium';
+function setUrgency(val, btn) {
+  selectedUrgency = val;
+  document.querySelectorAll('.urgency-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function submitReport(e) {
+  e.preventDefault();
+  const btn = document.getElementById('report-btn');
+  const msg = document.getElementById('report-msg');
+  btn.textContent = 'Submitting...'; btn.disabled = true;
+  const data = {
+    reporterName: document.getElementById('r-name').value,
+    reporterEmail: document.getElementById('r-email').value,
+    reporterPhone: document.getElementById('r-phone').value,
+    animalType: document.getElementById('r-animalType').value,
+    location: document.getElementById('r-location').value,
+    urgency: selectedUrgency,
+    description: document.getElementById('r-description').value,
+  };
+  try {
+    const res = await fetch(`${API}/reports`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+    const result = await res.json();
+    if (res.ok) {
+      msg.textContent = data.reporterEmail ? '✅ Report submitted! Check your email for confirmation 📧' : '✅ Report submitted! Our team will respond soon.';
+      msg.className = 'msg success';
+      e.target.reset(); selectedUrgency = 'medium';
+      document.querySelectorAll('.urgency-btn').forEach((b,i) => b.classList.toggle('active', i===1));
+      btn.textContent = 'Submit Report →'; btn.disabled = false;
+    } else {
+      msg.textContent = '❌ ' + result.message; msg.className = 'msg error';
+      btn.textContent = 'Submit Report →'; btn.disabled = false;
+    }
+  } catch {
+    msg.textContent = '❌ Cannot connect. Make sure backend is running.'; msg.className = 'msg error';
+    btn.textContent = 'Submit Report →'; btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Adopt — PawSafe</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="logo">🐾 PawSafe</a>
+  <ul class="nav-links">
+    <li><a href="adopt.html">Adopt</a></li>
+    <li><a href="report.html">Report Stray</a></li>
+    <li><a href="admin.html" id="nav-admin" style="display:none">Admin</a></li>
+    <li><a href="login.html" id="nav-login">Login</a></li>
+    <li><a href="#" id="nav-logout" style="display:none" onclick="logout()">Logout</a></li>
+  </ul>
+</nav>
+
+<div class="page-header">
+  <h1>Find Your Perfect Companion</h1>
+  <p>Browse animals available for adoption. Filter by species, gender, and age.</p>
+</div>
+
+<div class="section-header" style="padding-top:1.5rem">
+  <div style="display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap">
+    <input type="text" id="search" placeholder="🔍 Search by name or breed..."
+      style="padding:0.5rem 1rem;border:1.5px solid var(--border);border-radius:var(--radius-full);font-size:0.875rem;outline:none;min-width:220px"
+      oninput="loadAnimals()"/>
+  </div>
+  <div class="filter-row">
+    <span class="filter-label">SPECIES:</span>
+    <button class="filter-btn active" onclick="setSpecies('',this)">All</button>
+    <button class="filter-btn" onclick="setSpecies('dog',this)">Dogs</button>
+    <button class="filter-btn" onclick="setSpecies('cat',this)">Cats</button>
+    <button class="filter-btn" onclick="setSpecies('bird',this)">Birds</button>
+    <button class="filter-btn" onclick="setSpecies('rabbit',this)">Rabbits</button>
+    <select class="filter-select" id="status-filter" onchange="loadAnimals()">
+      <option value="available">Available</option>
+      <option value="">All Status</option>
+      <option value="adopted">Adopted</option>
+    </select>
+  </div>
+</div>
+
+<div class="animals-grid" id="animals-grid">
+  <p style="grid-column:1/-1;text-align:center;padding:3rem;color:#999">Loading animals... 🐾</p>
+</div>
+
+<!-- ADD ANIMAL (logged in only) -->
+<div id="add-animal-section" style="display:none">
+  <div class="add-section">
+    <h2>➕ Add Animal for Adoption</h2>
+    <form id="add-animal-form" class="add-form" onsubmit="addAnimal(event)">
+      <div class="form-group"><label>Animal Name *</label><input type="text" id="a-name" required/></div>
+      <div class="form-group"><label>Species *</label>
+        <select id="a-species">
+          <option value="dog">Dog</option><option value="cat">Cat</option>
+          <option value="bird">Bird</option><option value="rabbit">Rabbit</option><option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Breed</label><input type="text" id="a-breed" placeholder="Optional"/></div>
+      <div class="form-group"><label>Age</label><input type="text" id="a-age" placeholder="e.g. 2 years"/></div>
+      <div class="form-group"><label>Gender</label>
+        <select id="a-gender"><option value="male">Male</option><option value="female">Female</option><option value="unknown">Unknown</option></select>
+      </div>
+      <div class="form-group"><label>Location</label><input type="text" id="a-location"/></div>
+      <div class="form-group full"><label>Image URL (optional)</label><input type="url" id="a-imageUrl" placeholder="https://..."/></div>
+      <div class="form-group full"><label>Description</label><textarea id="a-description" rows="3"></textarea></div>
+      <div class="full"><button type="submit" class="btn-black" style="max-width:200px">Add Animal 🐾</button></div>
+    </form>
+    <p id="add-animal-msg" class="msg"></p>
+  </div>
+</div>
+
+<!-- ADOPTION MODAL -->
+<div class="modal-overlay" id="adopt-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Adopt <span id="modal-animal-name" style="color:#22c55e"></span></h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <p style="color:#666;font-size:0.875rem;margin-bottom:1.5rem">Fill in your details. Your pet will be delivered to your home address. You'll receive email updates at every step.</p>
+    <form id="adopt-request-form" onsubmit="submitAdoption(event)">
+      <input type="hidden" id="modal-animal-id"/>
+
+      <p style="font-weight:700;font-size:0.875rem;margin-bottom:0.8rem;color:#1a1a1a">👤 Your Details</p>
+      <div class="form-group"><label>Full Name *</label><input type="text" id="ad-name" required/></div>
+      <div class="form-group"><label>Email Address * (for delivery updates)</label><input type="email" id="ad-email" required placeholder="You'll get email at every delivery step"/></div>
+      <div class="form-group"><label>Phone Number *</label><input type="tel" id="ad-phone" required placeholder="Agent will call before delivery"/></div>
+
+      <p style="font-weight:700;font-size:0.875rem;margin:1.2rem 0 0.8rem;color:#1a1a1a">📦 Delivery Address</p>
+      <div class="form-group"><label>House/Flat No. & Street *</label><input type="text" id="ad-address" required placeholder="e.g. Flat 203, Green Park Colony"/></div>
+      <div class="form-group"><label>Landmark</label><input type="text" id="ad-landmark" placeholder="e.g. Near City Mall"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem">
+        <div class="form-group"><label>City *</label><input type="text" id="ad-city" required placeholder="e.g. Delhi"/></div>
+        <div class="form-group"><label>State *</label><input type="text" id="ad-state" required placeholder="e.g. Delhi"/></div>
+      </div>
+      <div class="form-group"><label>Pincode *</label><input type="text" id="ad-pincode" required placeholder="e.g. 110001" maxlength="6"/></div>
+
+      <p style="font-weight:700;font-size:0.875rem;margin:1.2rem 0 0.8rem;color:#1a1a1a">🏠 About Your Home</p>
+      <div class="form-group"><label>Home Type</label>
+        <select id="ad-hometype">
+          <option value="apartment">Apartment / Flat</option>
+          <option value="house">Independent House</option>
+          <option value="villa">Villa</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem">
+        <div class="form-group"><label>Other Pets?</label>
+          <select id="ad-pets"><option value="no">No other pets</option><option value="yes">Yes, I have pets</option></select>
+        </div>
+        <div class="form-group"><label>Children at home?</label>
+          <select id="ad-children"><option value="no">No children</option><option value="yes">Yes, have children</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Why do you want to adopt?</label>
+        <textarea id="ad-reason" rows="3" placeholder="Tell us about yourself and your home environment..."></textarea>
+      </div>
+
+      <button type="submit" class="btn-black" id="adopt-submit-btn">Submit Adoption Request — Home Delivery →</button>
+      <p style="color:#666;font-size:0.78rem;margin-top:0.8rem;text-align:center">📧 You'll receive email updates for every step including delivery tracking</p>
+      <p id="adopt-request-msg" class="msg"></p>
+    </form>
+  </div>
+</div>
+
+<footer class="footer"><p>🐾 PawSafe</p><p>Made with ❤️ for animals</p></footer>
+
+<script src="app.js"></script>
+<script>
+let currentSpecies = '';
+
+function setSpecies(species, btn) {
+  currentSpecies = species;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadAnimals();
+}
+
+async function loadAnimals() {
+  const search = document.getElementById('search').value;
+  const status = document.getElementById('status-filter').value;
+  let url = `${API}/animals?`;
+  if (search) url += `search=${encodeURIComponent(search)}&`;
+  if (currentSpecies) url += `species=${currentSpecies}&`;
+  if (status) url += `status=${status}&`;
+  const grid = document.getElementById('animals-grid');
+  try {
+    const res = await fetch(url);
+    const animals = await res.json();
+    if (!animals.length) {
+      grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;padding:3rem;color:#999">No animals found 🐾</p>';
+      return;
+    }
+    grid.innerHTML = animals.map(a => `
+      <div class="animal-card">
+        <img src="${getAnimalImage(a)}" alt="${a.name}" loading="lazy"
+          onerror="this.src='https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=400&q=80'"/>
+        <div class="animal-card-info">
+          <h4>${a.name}</h4>
+          <p>${a.breed || a.species}${a.age ? ' · ' + a.age : ''}${a.gender && a.gender !== 'unknown' ? ' · ' + a.gender : ''}</p>
+          ${a.location ? `<p style="font-size:0.75rem;color:#999;margin-top:3px">📍 ${a.location}</p>` : ''}
+          <span class="tag ${a.status !== 'available' ? 'adopted' : ''}">${a.status === 'available' ? '✅ Available' : a.status}</span>
+          ${a.status === 'available'
+            ? `<br/><button onclick="openAdoptModal('${a._id}','${a.name}')"
+                style="margin-top:10px;width:100%;padding:0.6rem;background:#1a1a1a;color:white;border:none;border-radius:50px;font-size:0.8rem;font-weight:700;cursor:pointer">
+                Adopt ${a.name} →
+               </button>`
+            : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch {
+    grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;padding:3rem;color:#ef4444">Error loading animals. Make sure backend is running.</p>';
+  }
+}
+
+function openAdoptModal(id, name) {
+  document.getElementById('modal-animal-id').value = id;
+  document.getElementById('modal-animal-name').textContent = name;
+  document.getElementById('adopt-modal').classList.add('open');
+  document.getElementById('adopt-request-msg').textContent = '';
+}
+function closeModal() { document.getElementById('adopt-modal').classList.remove('open'); }
+
+async function submitAdoption(e) {
+  e.preventDefault();
+  const btn = document.getElementById('adopt-submit-btn');
+  const msg = document.getElementById('adopt-request-msg');
+  btn.textContent = 'Submitting...'; btn.disabled = true;
+
+  const data = {
+    animalId: document.getElementById('modal-animal-id').value,
+    adopterName: document.getElementById('ad-name').value,
+    adopterEmail: document.getElementById('ad-email').value,
+    adopterPhone: document.getElementById('ad-phone').value,
+    address: document.getElementById('ad-address').value,
+    landmark: document.getElementById('ad-landmark').value,
+    city: document.getElementById('ad-city').value,
+    state: document.getElementById('ad-state').value,
+    pincode: document.getElementById('ad-pincode').value,
+    homeType: document.getElementById('ad-hometype').value,
+    hasOtherPets: document.getElementById('ad-pets').value,
+    hasChildren: document.getElementById('ad-children').value,
+    reason: document.getElementById('ad-reason').value,
+  };
+
+  try {
+    const res = await fetch(`${API}/adoptions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    if (res.ok) {
+      msg.innerHTML = `✅ Request submitted!<br>
+        📧 Check your email for confirmation<br>
+        🔍 Your Tracking ID: <strong>${result.trackingId}</strong><br>
+        <a href="track.html?id=${result.trackingId}" style="color:#166534;font-weight:700">Track your delivery →</a>`;
+      msg.className = 'msg success';
+      setTimeout(() => { closeModal(); loadAnimals(); }, 4000);
+    } else {
+      msg.textContent = '❌ ' + result.message;
+      msg.className = 'msg error';
+      btn.textContent = 'Submit Adoption Request →'; btn.disabled = false;
+    }
+  } catch {
+    msg.textContent = '❌ Error. Try again.';
+    msg.className = 'msg error';
+    btn.textContent = 'Submit Adoption Request →'; btn.disabled = false;
+  }
+}
+
+async function addAnimal(e) {
+  e.preventDefault();
+  const msg = document.getElementById('add-animal-msg');
+  const data = {
+    name: document.getElementById('a-name').value,
+    species: document.getElementById('a-species').value,
+    breed: document.getElementById('a-breed').value,
+    age: document.getElementById('a-age').value,
+    gender: document.getElementById('a-gender').value,
+    location: document.getElementById('a-location').value,
+    imageUrl: document.getElementById('a-imageUrl').value,
+    description: document.getElementById('a-description').value,
+  };
+  try {
+    const res = await fetch(`${API}/animals`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${getToken()}`}, body: JSON.stringify(data) });
+    const result = await res.json();
+    if (res.ok) { msg.textContent = '✅ Animal added!'; msg.className = 'msg success'; loadAnimals(); e.target.reset(); }
+    else { msg.textContent = '❌ ' + result.message; msg.className = 'msg error'; }
+  } catch { msg.textContent = '❌ Error'; msg.className = 'msg error'; }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (getUser()) document.getElementById('add-animal-section').style.display = 'block';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('search')) document.getElementById('search').value = params.get('search');
+  loadAnimals();
+});
+</script>
+</body>
+</html>

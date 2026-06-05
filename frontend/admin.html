@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — PawSafe</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    .admin-wrap { padding: 2rem 5%; max-width: 1100px; margin: 0 auto; }
+    .admin-header { margin-bottom: 2rem; }
+    .admin-header h1 { font-size: 2rem; font-weight: 800; }
+    .admin-header p { color: #666; font-size: 0.9rem; margin-top: 4px; }
+    .tab-row { display: flex; gap: 0.8rem; margin-bottom: 2rem; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 0.6rem 1.4rem;
+      border-radius: 50px;
+      border: 1.5px solid #e5e5e5;
+      background: white;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #666;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s;
+    }
+    .tab-btn.active { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+    .card {
+      background: white;
+      border: 1.5px solid #e5e5e5;
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+    .card-title { font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+    .card-meta { font-size: 0.82rem; color: #666; line-height: 1.8; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .badge-pending   { background: #fef3c7; color: #92400e; }
+    .badge-approved  { background: #dcfce7; color: #166534; }
+    .badge-rejected  { background: #fee2e2; color: #991b1b; }
+    .badge-delivery  { background: #dbeafe; color: #1e40af; }
+    .badge-delivered { background: #dcfce7; color: #166534; }
+    .badge-high      { background: #fee2e2; color: #991b1b; }
+    .badge-medium    { background: #fef3c7; color: #92400e; }
+    .badge-low       { background: #dcfce7; color: #166534; }
+    .badge-resolved  { background: #dcfce7; color: #166534; }
+    .badge-progress  { background: #dbeafe; color: #1e40af; }
+    .btns { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+    .btn-sm {
+      padding: 0.4rem 1rem;
+      border-radius: 50px;
+      border: 1.5px solid #e5e5e5;
+      background: white;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s;
+    }
+    .btn-sm:hover { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+    .btn-sm.green { border-color: #22c55e; color: #166534; }
+    .btn-sm.green:hover { background: #22c55e; color: white; border-color: #22c55e; }
+    .btn-sm.red { border-color: #ef4444; color: #991b1b; }
+    .btn-sm.red:hover { background: #ef4444; color: white; border-color: #ef4444; }
+    .btn-sm.blue { border-color: #3b82f6; color: #1e40af; }
+    .btn-sm.blue:hover { background: #3b82f6; color: white; border-color: #3b82f6; }
+    .delivery-form {
+      background: #f8f8f8;
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-top: 1rem;
+    }
+    .delivery-form h4 { font-size: 0.875rem; font-weight: 700; margin-bottom: 1rem; }
+    .delivery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem; }
+    .delivery-grid input, .delivery-form input[type="date"], .delivery-form input[type="text"] {
+      width: 100%;
+      padding: 0.55rem 0.9rem;
+      border: 1.5px solid #e5e5e5;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      background: white;
+    }
+    .delivery-form label { font-size: 0.78rem; font-weight: 600; color: #666; display: block; margin-bottom: 3px; }
+    .address-box {
+      background: #f0f9ff;
+      border-left: 3px solid #3b82f6;
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      margin: 0.5rem 0;
+      font-size: 0.85rem;
+      color: #1e40af;
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: white; border: 1.5px solid #e5e5e5; border-radius: 12px; padding: 1.2rem; text-align: center; }
+    .stat-card h3 { font-size: 2rem; font-weight: 800; }
+    .stat-card p { font-size: 0.78rem; color: #666; margin-top: 3px; }
+    .empty { text-align: center; padding: 3rem; color: #999; font-size: 0.9rem; }
+    .tracking-tag { 
+      display: inline-block; 
+      background: #f5f5f5; 
+      border-radius: 6px; 
+      padding: 2px 8px; 
+      font-size: 0.78rem; 
+      font-family: monospace; 
+      color: #1a1a1a;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="logo">🐾 PawSafe</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="adopt.html">Adopt</a></li>
+    <li><a href="report.html">Report Stray</a></li>
+    <li><a href="#" onclick="logout()">Logout</a></li>
+  </ul>
+</nav>
+
+<div class="admin-wrap">
+
+  <div class="admin-header">
+    <h1>🛠️ Admin Dashboard</h1>
+    <p>Manage stray reports, adoption requests, and deliveries</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><h3 id="s-reports">—</h3><p>Total Reports</p></div>
+    <div class="stat-card"><h3 id="s-adoptions">—</h3><p>Adoptions</p></div>
+    <div class="stat-card"><h3 id="s-pending">—</h3><p>Pending</p></div>
+    <div class="stat-card"><h3 id="s-delivered">—</h3><p>Delivered</p></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-row">
+    <button class="tab-btn active" id="tbtn-reports"   onclick="showTab('reports')">📋 Stray Reports</button>
+    <button class="tab-btn"        id="tbtn-adoptions" onclick="showTab('adoptions')">🏠 Adoption Requests</button>
+  </div>
+
+  <!-- REPORTS PANEL -->
+  <div id="panel-reports">
+    <div id="reports-list"><p class="empty">Loading reports...</p></div>
+  </div>
+
+  <!-- ADOPTIONS PANEL -->
+  <div id="panel-adoptions" style="display:none">
+    <div id="adoptions-list"><p class="empty">Loading adoptions...</p></div>
+  </div>
+
+</div>
+
+<footer class="footer">
+  <p>🐾 PawSafe Admin</p>
+  <p>Made with ❤️ for animals</p>
+</footer>
+
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  if (!getUser()) {
+    window.location.href = 'login.html';
+    return;
+  }
+  loadReports();
+  loadAdoptions();
+});
+
+function showTab(tab) {
+  document.getElementById('panel-reports').style.display   = tab === 'reports'   ? 'block' : 'none';
+  document.getElementById('panel-adoptions').style.display = tab === 'adoptions' ? 'block' : 'none';
+  document.getElementById('tbtn-reports').classList.toggle('active',   tab === 'reports');
+  document.getElementById('tbtn-adoptions').classList.toggle('active', tab === 'adoptions');
+}
+
+// ── REPORTS ─────────────────────────────────────────────────────────────────
+async function loadReports() {
+  try {
+    var res = await fetch(API + '/reports', {
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    var reports = await res.json();
+
+    document.getElementById('s-reports').textContent = reports.length;
+
+    if (!reports.length) {
+      document.getElementById('reports-list').innerHTML = '<p class="empty">No stray reports yet.</p>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < reports.length; i++) {
+      var r = reports[i];
+      var urgencyClass = r.urgency === 'high' ? 'badge-high' : r.urgency === 'medium' ? 'badge-medium' : 'badge-low';
+      var statusClass  = r.status === 'resolved' ? 'badge-resolved' : r.status === 'in-progress' ? 'badge-progress' : 'badge-pending';
+      var dateStr = new Date(r.createdAt).toLocaleString('en-IN');
+
+      html += '<div class="card">';
+      html += '  <div class="card-top">';
+      html += '    <div>';
+      html += '      <div class="card-title">' + escHtml(r.reporterName) + ' reported a ' + escHtml(r.animalType || 'animal') + '</div>';
+      html += '      <div class="card-meta">';
+      html += '        📍 ' + escHtml(r.location) + '<br/>';
+      html += '        📞 ' + escHtml(r.reporterPhone || 'N/A') + ' &nbsp;|&nbsp; ✉️ ' + escHtml(r.reporterEmail || 'N/A') + '<br/>';
+      html += '        📝 ' + escHtml(r.description);
+      html += '      </div>';
+      html += '    </div>';
+      html += '    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">';
+      html += '      <span class="badge ' + urgencyClass + '">' + (r.urgency || 'medium').toUpperCase() + ' URGENCY</span>';
+      html += '      <span class="badge ' + statusClass  + '">' + escHtml(r.status) + '</span>';
+      html += '    </div>';
+      html += '  </div>';
+      html += '  <div class="btns">';
+      html += '    <button class="btn-sm blue"  onclick="updateReport(\'' + r._id + '\', \'in-progress\')">🔄 In Progress</button>';
+      html += '    <button class="btn-sm green" onclick="updateReport(\'' + r._id + '\', \'resolved\')">✅ Resolved</button>';
+      html += '  </div>';
+      html += '  <p style="font-size:0.75rem;color:#999;margin-top:0.6rem">Reported: ' + dateStr + '</p>';
+      html += '</div>';
+    }
+
+    document.getElementById('reports-list').innerHTML = html;
+  } catch(e) {
+    document.getElementById('reports-list').innerHTML = '<p class="empty" style="color:#ef4444">Error loading reports. Make sure you are logged in.</p>';
+  }
+}
+
+async function updateReport(id, status) {
+  await fetch(API + '/reports/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+    body: JSON.stringify({ status: status })
+  });
+  loadReports();
+}
+
+// ── ADOPTIONS ────────────────────────────────────────────────────────────────
+async function loadAdoptions() {
+  try {
+    var res = await fetch(API + '/adoptions', {
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    var adoptions = await res.json();
+
+    var pending   = adoptions.filter(function(a){ return a.status === 'pending'; }).length;
+    var delivered = adoptions.filter(function(a){ return a.status === 'delivered'; }).length;
+    document.getElementById('s-adoptions').textContent = adoptions.length;
+    document.getElementById('s-pending').textContent   = pending;
+    document.getElementById('s-delivered').textContent = delivered;
+
+    if (!adoptions.length) {
+      document.getElementById('adoptions-list').innerHTML = '<p class="empty">No adoption requests yet.</p>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < adoptions.length; i++) {
+      var a = adoptions[i];
+      var badgeClass = getBadgeClass(a.status);
+      var badgeLabel = getStatusLabel(a.status);
+      var dateStr    = new Date(a.createdAt).toLocaleString('en-IN');
+      var fullAddr   = escHtml(a.address || '') + ', ' + escHtml(a.city || '') + ', ' + escHtml(a.state || '') + ' - ' + escHtml(a.pincode || '');
+
+      html += '<div class="card">';
+      html += '  <div class="card-top">';
+      html += '    <div style="flex:1">';
+      html += '      <div class="card-title">' + escHtml(a.adopterName) + ' &rarr; <span style="color:#22c55e">' + escHtml(a.animalName) + '</span></div>';
+      html += '      <div class="card-meta">';
+      html += '        ✉️ ' + escHtml(a.adopterEmail) + ' &nbsp;|&nbsp; 📞 ' + escHtml(a.adopterPhone) + '<br/>';
+      html += '        🏠 ' + escHtml(a.homeType || 'N/A') + ' &nbsp;|&nbsp; Pets: ' + escHtml(a.hasOtherPets || 'N/A') + ' &nbsp;|&nbsp; Children: ' + escHtml(a.hasChildren || 'N/A');
+      html += '      </div>';
+      html += '      <div class="address-box">📦 ' + fullAddr + (a.landmark ? ' (Near ' + escHtml(a.landmark) + ')' : '') + '</div>';
+      if (a.reason) {
+        html += '      <p style="font-size:0.85rem;margin-top:6px"><strong>Reason:</strong> ' + escHtml(a.reason) + '</p>';
+      }
+      if (a.trackingId) {
+        html += '      <span class="tracking-tag">🔍 ' + escHtml(a.trackingId) + '</span>';
+      }
+      if (a.deliveryAgent) {
+        html += '      <p style="font-size:0.82rem;color:#666;margin-top:4px">🚗 Agent: <strong>' + escHtml(a.deliveryAgent) + '</strong>';
+        if (a.deliveryDate) {
+          html += ' &nbsp;|&nbsp; 📅 ' + new Date(a.deliveryDate).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'});
+        }
+        html += '</p>';
+      }
+      if (a.deliveryNotes) {
+        html += '      <p style="font-size:0.82rem;color:#666;margin-top:2px">📝 ' + escHtml(a.deliveryNotes) + '</p>';
+      }
+      html += '    </div>';
+      html += '    <span class="badge ' + badgeClass + '">' + badgeLabel + '</span>';
+      html += '  </div>';
+
+      // Action buttons based on status
+      if (a.status === 'pending') {
+        html += '  <div class="btns">';
+        html += '    <button class="btn-sm green" onclick="updateAdoption(\'' + a._id + '\', \'approved\')">✅ Approve</button>';
+        html += '    <button class="btn-sm red"   onclick="updateAdoption(\'' + a._id + '\', \'rejected\')">❌ Reject</button>';
+        html += '  </div>';
+      }
+
+      if (a.status === 'approved') {
+        html += '  <div class="delivery-form">';
+        html += '    <h4>🚗 Schedule Delivery</h4>';
+        html += '    <div class="delivery-grid">';
+        html += '      <div>';
+        html += '        <label>Delivery Agent Name</label>';
+        html += '        <input type="text" id="agent-' + a._id + '" placeholder="Agent full name"/>';
+        html += '      </div>';
+        html += '      <div>';
+        html += '        <label>Agent Phone</label>';
+        html += '        <input type="text" id="phone-' + a._id + '" placeholder="Agent phone number"/>';
+        html += '      </div>';
+        html += '    </div>';
+        html += '    <div style="margin-bottom:0.8rem">';
+        html += '      <label>Expected Delivery Date</label>';
+        html += '      <input type="date" id="date-' + a._id + '" style="display:block;width:100%"/>';
+        html += '    </div>';
+        html += '    <div style="margin-bottom:1rem">';
+        html += '      <label>Delivery Notes (optional)</label>';
+        html += '      <input type="text" id="notes-' + a._id + '" placeholder="Any special instructions for the agent..."/>';
+        html += '    </div>';
+        html += '    <button class="btn-sm blue" onclick="dispatchDelivery(\'' + a._id + '\')">🚗 Mark as Out for Delivery — Notify Adopter</button>';
+        html += '  </div>';
+      }
+
+      if (a.status === 'out_for_delivery') {
+        html += '  <div class="btns">';
+        html += '    <button class="btn-sm green" onclick="updateAdoption(\'' + a._id + '\', \'delivered\')">🏠 Mark as Delivered</button>';
+        html += '  </div>';
+      }
+
+      html += '  <p style="font-size:0.75rem;color:#999;margin-top:0.8rem">Requested: ' + dateStr + '</p>';
+      html += '</div>';
+    }
+
+    document.getElementById('adoptions-list').innerHTML = html;
+  } catch(e) {
+    document.getElementById('adoptions-list').innerHTML = '<p class="empty" style="color:#ef4444">Error loading adoptions. Make sure you are logged in.</p>';
+  }
+}
+
+async function updateAdoption(id, status) {
+  try {
+    await fetch(API + '/adoptions/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({ status: status })
+    });
+    loadAdoptions();
+    loadReports();
+  } catch(e) {
+    alert('Error updating status. Try again.');
+  }
+}
+
+async function dispatchDelivery(id) {
+  var agent = document.getElementById('agent-' + id) ? document.getElementById('agent-' + id).value : '';
+  var phone = document.getElementById('phone-' + id) ? document.getElementById('phone-' + id).value : '';
+  var date  = document.getElementById('date-'  + id) ? document.getElementById('date-' + id).value  : '';
+  var notes = document.getElementById('notes-' + id) ? document.getElementById('notes-' + id).value : '';
+
+  if (!agent) { alert('Please enter delivery agent name'); return; }
+  if (!phone) { alert('Please enter agent phone number'); return; }
+
+  try {
+    await fetch(API + '/adoptions/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({
+        status: 'out_for_delivery',
+        deliveryAgent: agent,
+        agentPhone: phone,
+        deliveryDate: date,
+        deliveryNotes: notes
+      })
+    });
+    loadAdoptions();
+  } catch(e) {
+    alert('Error scheduling delivery. Try again.');
+  }
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function getBadgeClass(status) {
+  if (status === 'pending')          return 'badge-pending';
+  if (status === 'approved')         return 'badge-approved';
+  if (status === 'rejected')         return 'badge-rejected';
+  if (status === 'out_for_delivery') return 'badge-delivery';
+  if (status === 'delivered')        return 'badge-delivered';
+  return 'badge-pending';
+}
+
+function getStatusLabel(status) {
+  if (status === 'pending')          return '⏳ Pending';
+  if (status === 'approved')         return '✅ Approved';
+  if (status === 'rejected')         return '❌ Rejected';
+  if (status === 'out_for_delivery') return '🚗 Out for Delivery';
+  if (status === 'delivered')        return '🏠 Delivered';
+  return status;
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>

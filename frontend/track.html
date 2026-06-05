@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Track Adoption — PawSafe</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    .track-container { max-width: 680px; margin: 3rem auto; padding: 0 1.5rem 4rem; }
+    .track-search { display:flex; gap:0.8rem; margin-bottom:2.5rem; }
+    .track-search input { flex:1; padding:0.9rem 1.2rem; border:1.5px solid #e5e5e5; border-radius:50px; font-size:0.95rem; outline:none; font-family:'Inter',sans-serif; }
+    .track-search input:focus { border-color:#1a1a1a; }
+    .track-search button { padding:0.9rem 1.8rem; background:#1a1a1a; color:white; border:none; border-radius:50px; font-weight:700; cursor:pointer; font-family:'Inter',sans-serif; }
+    .track-card { background:white; border:1.5px solid #e5e5e5; border-radius:20px; padding:2rem; margin-bottom:1.5rem; }
+    .track-card h2 { font-size:1.4rem; font-weight:800; margin-bottom:0.3rem; }
+    .track-meta { display:flex; flex-wrap:wrap; gap:0.5rem; margin:1rem 0; }
+    .meta-tag { background:#f5f5f5; border-radius:50px; padding:0.3rem 0.9rem; font-size:0.8rem; color:#666; font-weight:500; }
+    .address-box { background:#f8f8f8; border-radius:12px; padding:1.2rem; margin:1rem 0; }
+    .address-box h4 { font-size:0.85rem; font-weight:700; color:#666; margin-bottom:0.5rem; text-transform:uppercase; letter-spacing:0.05em; }
+    .address-box p { font-size:0.95rem; color:#1a1a1a; line-height:1.6; }
+
+    /* Timeline */
+    .timeline { margin:2rem 0; }
+    .timeline h3 { font-size:1rem; font-weight:700; margin-bottom:1.5rem; }
+    .tl-item { display:flex; gap:1rem; margin-bottom:1.2rem; align-items:flex-start; }
+    .tl-dot { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; border:2px solid #e5e5e5; background:white; }
+    .tl-dot.done { background:#1a1a1a; border-color:#1a1a1a; color:white; }
+    .tl-dot.active { background:#22c55e; border-color:#22c55e; color:white; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,0.4)} 50%{box-shadow:0 0 0 8px rgba(34,197,94,0)} }
+    .tl-content h4 { font-size:0.95rem; font-weight:700; color:#1a1a1a; }
+    .tl-content p { font-size:0.82rem; color:#999; margin-top:2px; }
+    .tl-content p.active-text { color:#22c55e; font-weight:600; }
+    .tl-line { width:2px; height:24px; background:#e5e5e5; margin:0 17px; }
+    .tl-line.done { background:#1a1a1a; }
+
+    .not-found { text-align:center; padding:3rem; background:white; border:1.5px solid #e5e5e5; border-radius:20px; }
+    .not-found h3 { font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; }
+    .not-found p { color:#666; font-size:0.9rem; }
+    .status-pill { display:inline-flex; align-items:center; gap:6px; padding:0.5rem 1.2rem; border-radius:50px; font-size:0.85rem; font-weight:700; margin-bottom:1rem; }
+    .status-pill.pending { background:#fef3c7; color:#92400e; }
+    .status-pill.approved { background:#dcfce7; color:#166534; }
+    .status-pill.out_for_delivery { background:#dbeafe; color:#1e40af; }
+    .status-pill.delivered { background:#dcfce7; color:#166534; }
+    .status-pill.rejected { background:#fee2e2; color:#991b1b; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="logo">🐾 PawSafe</a>
+  <ul class="nav-links">
+    <li><a href="adopt.html">Adopt</a></li>
+    <li><a href="report.html">Report Stray</a></li>
+    <li><a href="login.html" id="nav-login">Login</a></li>
+    <li><a href="#" id="nav-logout" style="display:none" onclick="logout()">Logout</a></li>
+  </ul>
+</nav>
+
+<div class="track-container">
+  <div style="margin-bottom:2rem">
+    <h1 style="font-size:2rem;font-weight:800;margin-bottom:0.4rem">📦 Track Your Adoption</h1>
+    <p style="color:#666;font-size:0.95rem">Enter your Tracking ID received in your email to see delivery status.</p>
+  </div>
+
+  <div class="track-search">
+    <input type="text" id="tracking-input" placeholder="Enter Tracking ID e.g. PAW123456ABC"
+      value="" oninput="this.value=this.value.toUpperCase()"/>
+    <button onclick="trackAdoption()">Track →</button>
+  </div>
+
+  <div id="track-result"></div>
+</div>
+
+<footer class="footer"><p>🐾 PawSafe</p><p>Made with ❤️ for animals</p></footer>
+
+<script src="app.js"></script>
+<script>
+const STEPS = [
+  { key: 'pending',          icon: '📋', label: 'Request Received',    desc: 'Your adoption request has been submitted' },
+  { key: 'approved',         icon: '✅', label: 'Approved',            desc: 'Your adoption has been approved!' },
+  { key: 'out_for_delivery', icon: '🚗', label: 'Out for Delivery',    desc: 'Your pet is on the way to your home!' },
+  { key: 'delivered',        icon: '🏠', label: 'Delivered',           desc: 'Your pet has arrived at their forever home!' },
+];
+
+const STATUS_ORDER = { pending: 0, approved: 1, out_for_delivery: 2, delivered: 3, rejected: -1 };
+
+const STATUS_LABELS = {
+  pending: '⏳ Pending Review',
+  approved: '✅ Approved',
+  out_for_delivery: '🚗 Out for Delivery',
+  delivered: '🏠 Delivered',
+  rejected: '❌ Rejected'
+};
+
+// Auto-load from URL param
+window.onload = () => {
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+  if (id) {
+    document.getElementById('tracking-input').value = id;
+    trackAdoption();
+  }
+};
+
+async function trackAdoption() {
+  const id = document.getElementById('tracking-input').value.trim();
+  if (!id) { alert('Please enter a Tracking ID'); return; }
+
+  const result = document.getElementById('track-result');
+  result.innerHTML = '<p style="text-align:center;color:#999;padding:2rem">Searching...</p>';
+
+  try {
+    const res = await fetch(`${API}/adoptions/track/${id}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      result.innerHTML = `
+        <div class="not-found">
+          <div style="font-size:3rem;margin-bottom:1rem">🔍</div>
+          <h3>Tracking ID not found</h3>
+          <p>Please check your email for the correct Tracking ID like <strong>PAW123456ABC</strong></p>
+        </div>`;
+      return;
+    }
+
+    const currentStep = STATUS_ORDER[data.status];
+    const fullAddress = `${data.address}${data.landmark ? ', Near ' + data.landmark : ''}, ${data.city}, ${data.state} - ${data.pincode}`;
+
+    let timelineHTML = '<div class="timeline"><h3>Delivery Progress</h3>';
+    STEPS.forEach((step, i) => {
+      const stepNum = STATUS_ORDER[step.key];
+      const isDone = currentStep > stepNum;
+      const isActive = currentStep === stepNum && data.status !== 'rejected';
+      timelineHTML += `
+        ${i > 0 ? `<div class="tl-line ${isDone || isActive ? 'done' : ''}"></div>` : ''}
+        <div class="tl-item">
+          <div class="tl-dot ${isDone ? 'done' : isActive ? 'active' : ''}">
+            ${isDone ? '✓' : step.icon}
+          </div>
+          <div class="tl-content">
+            <h4>${step.label}</h4>
+            <p class="${isActive ? 'active-text' : ''}">${isActive ? '← Current Status' : isDone ? 'Completed ✓' : 'Upcoming'}</p>
+          </div>
+        </div>`;
+    });
+    timelineHTML += '</div>';
+
+    result.innerHTML = `
+      <div class="track-card">
+        <div class="status-pill ${data.status}">${STATUS_LABELS[data.status]}</div>
+        <h2>${data.animalName}</h2>
+        <p style="color:#666;font-size:0.9rem">Tracking ID: <strong style="color:#1a1a1a">${data.trackingId}</strong></p>
+
+        <div class="track-meta">
+          <span class="meta-tag">👤 ${data.adopterName}</span>
+          <span class="meta-tag">📞 ${data.adopterPhone}</span>
+          <span class="meta-tag">🏠 ${data.homeType}</span>
+          ${data.deliveryAgent ? `<span class="meta-tag">🚗 Agent: ${data.deliveryAgent}</span>` : ''}
+          ${data.deliveryDate ? `<span class="meta-tag">📅 ${new Date(data.deliveryDate).toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric'})}</span>` : ''}
+        </div>
+
+        <div class="address-box">
+          <h4>📦 Delivery Address</h4>
+          <p>${fullAddress}</p>
+        </div>
+
+        ${data.deliveryNotes ? `<div class="address-box"><h4>📝 Delivery Notes</h4><p>${data.deliveryNotes}</p></div>` : ''}
+
+        ${data.status === 'rejected'
+          ? `<div style="background:#fee2e2;border-radius:12px;padding:1.2rem;margin:1rem 0">
+              <p style="color:#991b1b;font-weight:700">❌ Request Not Approved</p>
+              <p style="color:#991b1b;font-size:0.875rem;margin-top:0.4rem">Please check your email for details. You can apply for other animals.</p>
+              <a href="adopt.html" style="color:#991b1b;font-weight:700;font-size:0.875rem">Browse other animals →</a>
+             </div>`
+          : timelineHTML}
+
+        <p style="color:#999;font-size:0.78rem;margin-top:1.5rem">
+          Submitted on ${new Date(data.createdAt).toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+        </p>
+      </div>`;
+  } catch {
+    result.innerHTML = '<p style="color:#ef4444;text-align:center;padding:2rem">Error connecting to server. Make sure backend is running.</p>';
+  }
+}
+</script>
+</body>
+</html>

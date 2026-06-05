@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Seed Animals — PawSafe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',sans-serif; background:#f5f5f5; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+    .container { background:white; border-radius:24px; padding:3rem; max-width:700px; width:100%; border:1.5px solid #e5e5e5; }
+    h1 { font-size:2rem; font-weight:800; margin-bottom:0.5rem; }
+    .sub { color:#666; margin-bottom:2rem; font-size:0.95rem; }
+    .btn { width:100%; padding:1rem; background:#1a1a1a; color:white; border:none; border-radius:50px; font-size:1rem; font-weight:700; cursor:pointer; font-family:'Inter',sans-serif; transition:opacity 0.2s; }
+    .btn:hover { opacity:0.8; }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .btn-clear { width:100%; padding:0.8rem; background:white; color:#ef4444; border:1.5px solid #ef4444; border-radius:50px; font-size:0.9rem; font-weight:700; cursor:pointer; font-family:'Inter',sans-serif; margin-top:0.8rem; transition:all 0.2s; }
+    .btn-clear:hover { background:#ef4444; color:white; }
+    .progress { margin:2rem 0; display:none; }
+    .progress-bar-bg { background:#f5f5f5; border-radius:50px; height:10px; margin-bottom:0.5rem; }
+    .progress-bar { background:#1a1a1a; height:10px; border-radius:50px; transition:width 0.3s; width:0%; }
+    .progress-text { font-size:0.85rem; color:#666; text-align:center; }
+    .log { background:#f8f8f8; border-radius:12px; padding:1.2rem; max-height:300px; overflow-y:auto; font-size:0.82rem; font-family:'Courier New',monospace; border:1px solid #e5e5e5; margin-top:1.5rem; display:none; }
+    .log-item { padding:4px 0; border-bottom:1px solid #efefef; }
+    .log-item.success { color:#166534; }
+    .log-item.error { color:#991b1b; }
+    .log-item.info { color:#1e40af; }
+    .result-box { border-radius:12px; padding:1.2rem 1.5rem; margin-top:1.5rem; display:none; font-weight:600; font-size:0.95rem; }
+    .result-box.success { background:#dcfce7; color:#166534; border:1px solid #bbf7d0; }
+    .result-box.error { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+    .animal-preview { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:0.8rem; margin:1.5rem 0; }
+    .preview-item { text-align:center; }
+    .preview-item img { width:80px; height:80px; object-fit:cover; border-radius:10px; border:1.5px solid #e5e5e5; }
+    .preview-item p { font-size:0.7rem; color:#666; margin-top:4px; }
+    .login-warn { background:#fef3c7; border:1px solid #fcd34d; border-radius:12px; padding:1rem 1.2rem; margin-bottom:1.5rem; font-size:0.875rem; color:#92400e; display:none; }
+    .stats { display:flex; gap:1rem; margin-bottom:2rem; }
+    .stat-box { flex:1; background:#f8f8f8; border-radius:12px; padding:1rem; text-align:center; }
+    .stat-box h3 { font-size:1.5rem; font-weight:800; }
+    .stat-box p { font-size:0.75rem; color:#666; margin-top:2px; }
+    a.back { display:inline-flex; align-items:center; gap:6px; color:#666; font-size:0.875rem; text-decoration:none; margin-bottom:1.5rem; }
+    a.back:hover { color:#1a1a1a; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="index.html" class="back">← Back to PawSafe</a>
+  <h1>🐾 Animal Data Seeder</h1>
+  <p class="sub">Instantly add 15 real animals with photos to your PawSafe database. Make sure you are logged in first.</p>
+
+  <div class="login-warn" id="login-warn">
+    ⚠️ You are not logged in! <a href="login.html" style="color:#92400e;font-weight:700">Login here first →</a> then come back to this page.
+  </div>
+
+  <div class="stats">
+    <div class="stat-box"><h3 id="stat-dogs">6</h3><p>Dogs</p></div>
+    <div class="stat-box"><h3 id="stat-cats">5</h3><p>Cats</p></div>
+    <div class="stat-box"><h3 id="stat-birds">2</h3><p>Birds</p></div>
+    <div class="stat-box"><h3 id="stat-rabbits">2</h3><p>Rabbits</p></div>
+  </div>
+
+  <div class="animal-preview" id="preview"></div>
+
+  <div class="progress" id="progress">
+    <div class="progress-bar-bg"><div class="progress-bar" id="progress-bar"></div></div>
+    <p class="progress-text" id="progress-text">Starting...</p>
+  </div>
+
+  <button class="btn" id="seed-btn" onclick="seedAll()">🚀 Add All 15 Animals to Database</button>
+  <button class="btn-clear" id="clear-btn" onclick="clearAll()">🗑️ Clear All Animals (Fresh Start)</button>
+
+  <div class="result-box" id="result-box"></div>
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+
+const animals = [
+  {
+    name: 'Bruno',
+    species: 'dog',
+    breed: 'Labrador Retriever',
+    age: '2 years',
+    gender: 'male',
+    location: 'Delhi, India',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&q=80',
+    description: 'Bruno is a playful and energetic Labrador who loves fetch and cuddles. Great with kids and other pets!'
+  },
+  {
+    name: 'Bella',
+    species: 'dog',
+    breed: 'Golden Retriever',
+    age: '1.5 years',
+    gender: 'female',
+    location: 'Mumbai, Maharashtra',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=400&q=80',
+    description: 'Bella is a sweet and gentle Golden Retriever. She loves long walks and belly rubs.'
+  },
+  {
+    name: 'Max',
+    species: 'dog',
+    breed: 'German Shepherd',
+    age: '3 years',
+    gender: 'male',
+    location: 'Noida, UP',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?w=400&q=80',
+    description: 'Max is a loyal and intelligent German Shepherd. He is trained and very obedient.'
+  },
+  {
+    name: 'Rocky',
+    species: 'dog',
+    breed: 'Indian Pariah',
+    age: '8 months',
+    gender: 'male',
+    location: 'Gurgaon, Haryana',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1518717758536-85ae29035b6d?w=400&q=80',
+    description: 'Rocky is a rescued street dog with the most loving eyes. Vaccinated and completely healthy.'
+  },
+  {
+    name: 'Daisy',
+    species: 'dog',
+    breed: 'Beagle',
+    age: '1 year',
+    gender: 'female',
+    location: 'Bengaluru, Karnataka',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=400&q=80',
+    description: 'Daisy is a curious and cheerful Beagle who loves sniffing around the garden all day.'
+  },
+  {
+    name: 'Charlie',
+    species: 'dog',
+    breed: 'Pomeranian',
+    age: '2 years',
+    gender: 'male',
+    location: 'Pune, Maharashtra',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1477884213360-7e9d7dcc1e48?w=400&q=80',
+    description: 'Charlie is a fluffy and energetic Pomeranian who loves attention and playtime.'
+  },
+  {
+    name: 'Luna',
+    species: 'cat',
+    breed: 'Persian',
+    age: '3 years',
+    gender: 'female',
+    location: 'Delhi, India',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=80',
+    description: 'Luna is a calm and elegant Persian cat. She loves sitting by the window and being groomed.'
+  },
+  {
+    name: 'Milo',
+    species: 'cat',
+    breed: 'Tabby',
+    age: '1 year',
+    gender: 'male',
+    location: 'Chennai, Tamil Nadu',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=400&q=80',
+    description: 'Milo is an adventurous tabby cat who loves climbing and exploring every corner of the house.'
+  },
+  {
+    name: 'Cleo',
+    species: 'cat',
+    breed: 'Siamese',
+    age: '2 years',
+    gender: 'female',
+    location: 'Hyderabad, Telangana',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1495360010541-f48722b34f7d?w=400&q=80',
+    description: 'Cleo is a vocal and affectionate Siamese who will talk to you all day long!'
+  },
+  {
+    name: 'Oliver',
+    species: 'cat',
+    breed: 'Mixed Breed',
+    age: '6 months',
+    gender: 'male',
+    location: 'Jaipur, Rajasthan',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1561948955-570b270e7c36?w=400&q=80',
+    description: 'Oliver is a playful kitten rescued from the streets. Vaccinated and litter-trained.'
+  },
+  {
+    name: 'Nala',
+    species: 'cat',
+    breed: 'Indian Shorthair',
+    age: '4 years',
+    gender: 'female',
+    location: 'Kolkata, West Bengal',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?w=400&q=80',
+    description: 'Nala is a gentle and quiet cat who loves cozy naps and slow mornings with her humans.'
+  },
+  {
+    name: 'Tweety',
+    species: 'bird',
+    breed: 'Budgerigar',
+    age: '1 year',
+    gender: 'unknown',
+    location: 'Lucknow, UP',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=400&q=80',
+    description: 'Tweety is a cheerful budgie who chirps all morning. Very social and loves mirrors.'
+  },
+  {
+    name: 'Kiwi',
+    species: 'bird',
+    breed: 'Cockatiel',
+    age: '2 years',
+    gender: 'male',
+    location: 'Ahmedabad, Gujarat',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=400&q=80',
+    description: 'Kiwi is a talented cockatiel who whistles tunes. Perfect apartment companion.'
+  },
+  {
+    name: 'Snowy',
+    species: 'rabbit',
+    breed: 'Holland Lop',
+    age: '8 months',
+    gender: 'female',
+    location: 'Chandigarh',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=400&q=80',
+    description: 'Snowy is a fluffy white rabbit with floppy ears. Loves fresh veggies and hopping around.'
+  },
+  {
+    name: 'Oreo',
+    species: 'rabbit',
+    breed: 'Dutch Rabbit',
+    age: '1 year',
+    gender: 'male',
+    location: 'Chandigarh',
+    status: 'available',
+    imageUrl: 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=400&q=80',
+    description: 'Oreo is a calm black and white Dutch rabbit. Very friendly, great for families with children.'
+  }
+];
+
+// Show previews on load
+window.onload = () => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    document.getElementById('login-warn').style.display = 'block';
+    document.getElementById('seed-btn').disabled = true;
+  }
+  const preview = document.getElementById('preview');
+  preview.innerHTML = animals.map(a => `
+    <div class="preview-item">
+      <img src="${a.imageUrl}" alt="${a.name}" loading="lazy"
+        onerror="this.src='https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=80&q=60'"/>
+      <p>${a.name}</p>
+    </div>
+  `).join('');
+};
+
+function addLog(msg, type = 'info') {
+  const log = document.getElementById('log');
+  log.style.display = 'block';
+  const item = document.createElement('div');
+  item.className = `log-item ${type}`;
+  const time = new Date().toLocaleTimeString();
+  item.textContent = `[${time}] ${msg}`;
+  log.appendChild(item);
+  log.scrollTop = log.scrollHeight;
+}
+
+function setProgress(done, total) {
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `Adding animals... ${done}/${total} (${pct}%)`;
+}
+
+async function seedAll() {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    alert('Please login first! Go to login.html');
+    return;
+  }
+
+  const btn = document.getElementById('seed-btn');
+  const progress = document.getElementById('progress');
+  const resultBox = document.getElementById('result-box');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Adding animals...';
+  progress.style.display = 'block';
+  resultBox.style.display = 'none';
+  document.getElementById('log').innerHTML = '';
+
+  addLog('Starting seed process...', 'info');
+
+  let success = 0;
+  let failed = 0;
+  let skipped = 0;
+
+  for (let i = 0; i < animals.length; i++) {
+    const animal = animals[i];
+    setProgress(i, animals.length);
+
+    try {
+      // Check if animal with same name already exists
+      const checkRes = await fetch(`${API}/animals?search=${encodeURIComponent(animal.name)}`);
+      const existing = await checkRes.json();
+      const alreadyExists = existing.some(a => a.name.toLowerCase() === animal.name.toLowerCase());
+
+      if (alreadyExists) {
+        addLog(`⏭️  Skipped "${animal.name}" — already exists`, 'info');
+        skipped++;
+        continue;
+      }
+
+      const res = await fetch(`${API}/animals`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(animal)
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        addLog(`✅ Added "${animal.name}" (${animal.species})`, 'success');
+        success++;
+      } else {
+        addLog(`❌ Failed "${animal.name}" — ${data.message}`, 'error');
+        failed++;
+      }
+    } catch (err) {
+      addLog(`❌ Error adding "${animal.name}" — ${err.message}`, 'error');
+      failed++;
+    }
+
+    // Small delay to not overwhelm server
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  setProgress(animals.length, animals.length);
+  document.getElementById('progress-text').textContent = 'Done!';
+
+  resultBox.style.display = 'block';
+  if (failed === 0) {
+    resultBox.className = 'result-box success';
+    resultBox.innerHTML = `✅ Success! Added ${success} animals. Skipped ${skipped} duplicates.<br/><br/>
+      <a href="adopt.html" style="color:#166534;font-weight:700;text-decoration:none">→ View all animals on Adopt page</a>`;
+  } else {
+    resultBox.className = 'result-box error';
+    resultBox.innerHTML = `⚠️ Added ${success} animals. ${failed} failed. ${skipped} skipped.<br/>Check log above for details.`;
+  }
+
+  btn.textContent = `✅ Done! Added ${success} Animals`;
+  addLog(`\n🎉 Finished! Success: ${success}, Failed: ${failed}, Skipped: ${skipped}`, 'success');
+}
+
+async function clearAll() {
+  if (!confirm('⚠️ This will DELETE all animals from the database. Are you sure?')) return;
+
+  const token = localStorage.getItem('token');
+  if (!token) { alert('Please login first!'); return; }
+
+  addLog('Fetching all animals to delete...', 'info');
+  document.getElementById('log').style.display = 'block';
+
+  try {
+    const res = await fetch(`${API}/animals`);
+    const animals = await res.json();
+
+    if (!animals.length) {
+      addLog('No animals found to delete.', 'info');
+      return;
+    }
+
+    addLog(`Found ${animals.length} animals. Deleting...`, 'info');
+    let deleted = 0;
+
+    for (const a of animals) {
+      const del = await fetch(`${API}/animals/${a._id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (del.ok) {
+        deleted++;
+        addLog(`🗑️ Deleted "${a.name}"`, 'error');
+      }
+      await new Promise(r => setTimeout(r, 200));
+    }
+
+    addLog(`✅ Deleted ${deleted} animals. Database is now empty.`, 'success');
+    document.getElementById('result-box').style.display = 'block';
+    document.getElementById('result-box').className = 'result-box success';
+    document.getElementById('result-box').innerHTML = `✅ Cleared ${deleted} animals. Now click "Add All 15 Animals" to add fresh data.`;
+    document.getElementById('seed-btn').disabled = false;
+    document.getElementById('seed-btn').textContent = '🚀 Add All 15 Animals to Database';
+
+  } catch (err) {
+    addLog('❌ Error: ' + err.message, 'error');
+  }
+}
+</script>
+</body>
+</html>

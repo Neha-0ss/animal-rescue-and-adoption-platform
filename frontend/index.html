@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PawSafe — Adopt Rescue Animals</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="logo">
+    <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#1a1a1a"/><text x="10" y="27" font-size="18" fill="white">🐾</text></svg>
+    PawSafe
+  </a>
+  <ul class="nav-links">
+    <li><a href="adopt.html">Adopt a Dog</a></li>
+    <li><a href="adopt.html">Rescue Homes</a></li>
+    <li><a href="report.html">Report Stray</a></li>
+    <li><a href="admin.html" id="nav-admin" style="display:none">Admin</a></li>
+    <li><a href="login.html" id="nav-login">Login</a></li>
+    <li><a href="#" id="nav-logout" style="display:none" onclick="logout()">Logout</a></li>
+    <li><a href="login.html" class="nav-cta">Donate</a></li>
+  </ul>
+  <button class="hamburger" onclick="document.querySelector('.nav-links').style.display='flex'">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">🐾 &nbsp; India's Rescue Platform</div>
+    <h1>Adopt one of 100s of Rescue Animals</h1>
+    <div class="hero-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="hero-search" placeholder="What breed are you looking for?" onkeypress="if(event.key==='Enter')searchAnimals()"/>
+      <button onclick="searchAnimals()">SEARCH</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><h3>1200+</h3><p>Rescued Animals</p></div>
+      <div class="hero-stat"><h3>800+</h3><p>Happy Adoptions</p></div>
+      <div class="hero-stat"><h3>300+</h3><p>Reports Handled</p></div>
+    </div>
+  </div>
+  <div class="hero-image">
+    <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&q=85" alt="Rescue dog looking for home" loading="lazy"/>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip">
+  <div class="stat-item"><h3>1,200+</h3><p>Animals Rescued</p></div>
+  <div class="stat-item"><h3>800+</h3><p>Adopted</p></div>
+  <div class="stat-item"><h3>50+</h3><p>Volunteers</p></div>
+  <div class="stat-item"><h3>12</h3><p>Cities Covered</p></div>
+</div>
+
+<!-- ANIMALS ROW -->
+<div class="section-header">
+  <h2>Good animals needing good homes</h2>
+  <div class="filter-row">
+    <span class="filter-label">FILTER BY:</span>
+    <button class="filter-btn active" onclick="filterHome('all',this)">All</button>
+    <button class="filter-btn" onclick="filterHome('dog',this)">Dogs</button>
+    <button class="filter-btn" onclick="filterHome('cat',this)">Cats</button>
+    <button class="filter-btn" onclick="filterHome('bird',this)">Birds</button>
+  </div>
+</div>
+<div class="animals-scroll-wrapper">
+  <div class="animals-scroll" id="home-animals">
+    <div style="padding:2rem;color:#999;font-size:0.9rem">Loading animals...</div>
+  </div>
+</div>
+<div class="scroll-nav">
+  <button class="scroll-btn" onclick="scrollAnimals(-1)">←</button>
+  <a href="adopt.html" class="more-dogs">MORE <span>↓</span> ANIMALS</a>
+  <button class="scroll-btn" onclick="scrollAnimals(1)">→</button>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section">
+  <h2>How PawSafe Works</h2>
+  <div class="how-steps">
+    <div class="how-step">
+      <div class="step-num">1</div>
+      <h3>Report a Stray</h3>
+      <p>Spot a stray animal? Submit their location and details. Our team responds within hours.</p>
+    </div>
+    <div class="how-step">
+      <div class="step-num">2</div>
+      <h3>We Rescue & Care</h3>
+      <p>Animals are rescued, vaccinated, and given loving temporary shelter by our volunteers.</p>
+    </div>
+    <div class="how-step">
+      <div class="step-num">3</div>
+      <h3>Browse & Adopt</h3>
+      <p>Find your perfect companion from our listings. Filter by species, breed, age, and gender.</p>
+    </div>
+    <div class="how-step">
+      <div class="step-num">4</div>
+      <h3>Forever Home</h3>
+      <p>Submit an adoption request. We review, approve, and guide you through the process.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>🐾 PawSafe — Made with ❤️ for animals</p>
+  <p><a href="mailto:help@pawsafe.org" style="color:inherit">help@pawsafe.org</a></p>
+</footer>
+
+<script src="app.js"></script>
+<script>
+let allHomeAnimals = [];
+
+async function loadHomeAnimals() {
+  try {
+    const res = await fetch(`${API}/animals?status=available`);
+    allHomeAnimals = await res.json();
+    renderHomeAnimals(allHomeAnimals);
+  } catch {
+    document.getElementById('home-animals').innerHTML = '<p style="padding:1rem;color:#999">Could not load animals — make sure backend is running.</p>';
+  }
+}
+
+function renderHomeAnimals(animals) {
+  const el = document.getElementById('home-animals');
+  if (!animals.length) {
+    el.innerHTML = '<p style="padding:2rem;color:#999">No animals yet. <a href="adopt.html">Add one</a>!</p>';
+    return;
+  }
+  el.innerHTML = animals.map(a => `
+    <div class="animal-card" onclick="window.location='adopt.html'">
+      <img src="${getAnimalImage(a)}" alt="${a.name}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=400&q=80'"/>
+      <div class="animal-card-info">
+        <h4>${a.name}</h4>
+        <p>${a.breed || a.species} ${a.age ? '· ' + a.age : ''}</p>
+        <span class="tag ${a.status !== 'available' ? 'adopted' : ''}">${a.status === 'available' ? 'Available' : a.status}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterHome(species, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (species === 'all') renderHomeAnimals(allHomeAnimals);
+  else renderHomeAnimals(allHomeAnimals.filter(a => a.species === species));
+}
+
+function scrollAnimals(dir) {
+  const el = document.getElementById('home-animals');
+  el.scrollBy({ left: dir * 450, behavior: 'smooth' });
+}
+
+function searchAnimals() {
+  const q = document.getElementById('hero-search').value.trim();
+  if (q) window.location.href = `adopt.html?search=${encodeURIComponent(q)}`;
+  else window.location.href = 'adopt.html';
+}
+
+loadHomeAnimals();
+</script>
+</body>
+</html>
